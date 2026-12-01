@@ -1,7 +1,7 @@
 # BOSS直聘连接手册
 
-> 最后校准：2026-10（全链路实机验证通过：登录/搜索/详情可达）。
-> Boss 前端会不定期改版，本文件 + `scripts/boss/_lib.py` 是唯一需要维护的两处。
+> 最后校准：2026-12（browse 主路径：搜索/详情/登录态只读核实实测通过；真实发送待小批量验证）。
+> Boss 前端会不定期改版，需要维护三处：本文件、`scripts/boss/_lib.py`、`scripts/browse/apply.js`（选择器在 Python/JS 各一份，必须同步）。
 
 ## 目录
 - 基本判断
@@ -18,13 +18,25 @@
 ## 基本判断
 
 - **无公开 API**：直接调 wapi 需要 `__zp_stoken__` 加密参数 + geetest，脚本直连不可行
-- **可行路径 = 真实浏览器 + 接口拦截**：Patchright 驱动真实 Chrome 复用真人登录态，页面自己请求的数据接口（`joblist.json`）用 `expect_response` 拦截取明文——绕开 DOM 字体反爬，字段比 DOM 更全
-- **引擎必须用 Patchright**：原生 Playwright（含 channel=chrome + 直连 + 清新 profile）均被风控识别——登录页加载后几秒被打成空白页；根因是 CDP 协议特征可被页面 JS 探测。get_jobs 同样从 Playwright 迁移到 Patchright。脚本经 `_lib.sync_pw()` 只使用 patchright；未安装直接失败，不退回 Playwright
+- **可行路径 = 真实浏览器 + 接口拦截**：页面自己请求的数据接口（`joblist.json`）含明文结构化数据——绕开 DOM 字体反爬，字段比 DOM 更全。主路径用 browse MCP 的 `network.start/stop` 录制；回退路径用 Patchright 的 `expect_response`
+- **回退路径的引擎必须用 Patchright**：原生 Playwright（含 channel=chrome + 直连 + 清新 profile）均被风控识别——登录页加载后几秒被打成空白页；根因是 CDP 协议特征可被页面 JS 探测。get_jobs 同样从 Playwright 迁移到 Patchright。回退脚本经 `_lib.sync_pw()` 只使用 patchright；未安装直接失败，不退回 Playwright。browse 主路径不启动新浏览器，不受这条约束
 - **沟通即投递**：没有「投递简历」独立动作，点击「立即沟通」发招呼语即完成触达；附件简历在会话中按需发送
 - **必须本机运行**：服务器/机房 IP 直接被识别；本机代理需绕过（脚本已内置 `--no-proxy-server`）
 
-## 环境要求
+## browse MCP 驱动（主路径）
 
+> 2026-12 实机验证：匿名搜索/详情、`joblist.json` 录制、登录态只读 verify（继续沟通+聊天记录比对）通过；真实 `EXECUTE` 发送待小批量验证。
+
+- **驱动的是用户当前浏览器的真实标签页**：登录态、设备指纹、代理都是用户本人的，不需要 profile 目录、扫码自动化和窗口位置。登录过期时用 `handoff()` 让用户自己在浏览器里登，脚本不碰验证码
+- **网络录制替代 `expect_response`**：`network.start()` → 导航/滚动 → `network.stop()`，从 `exchanges[].response.body.text` 取 `joblist.json`（只返回 JSON/form/multipart body；HTML body 会被省略）。沙箱没有 `expect_response`、`page.on('response')`、`add_init_script`
+- **文件系统受限**：沙箱只有 `files` 根目录，`files.write/read` 用相对名（落到 `files.dir`）；落 `~/.poseidon` 由 `scripts/browse/ingest.py` 完成
+- **标签页**：固定 `boss`（`browse.tabs` new + `keepOpen`），后台打开不抢焦点；每次 execute 带 `tab: "boss"`
+- **驱动文件**：`scripts/browse/{probe,search,detail,apply}.js` + `ingest.py`；准备/记账复用 `scripts/boss/` 的台账、日上限、薪资解析、详情提取
+- **频控口径不同**：browse 路径没有「同日浏览器会话数」概念，`sessions.json`/`COOLDOWN_REQUIRED` 只属于回退路径；browse 靠驱动内间隔与日上限。两套同一天不要混用
+
+## 环境要求（回退路径为主）
+
+- **browse 主路径**：使用用户当前浏览器与其网络，不启动新 profile；机房/境外代理同样命中风控，风险口径与下面一致
 - **必须直连**：系统代理/Clash 出口（境外或机房 IP）命中风控——症状是登录页先正常加载、几秒后整页被打成空白（`about:blank`）。若用户开 TUN 模式（全局接管），脚本绕不过，须手动关
 - **真实 Chrome 通道**：脚本 `channel="chrome"` 优先用本机 Chrome；捆绑 Chromium 的内核版本与 UA 存在 `userAgentData` 指纹矛盾，检测风险更高
 - **后台运行 = 有头窗口留在当前应用下面，而非无头、也非屏幕外**：无头模式响应体被跳转销毁且 patchright 对 headless 不做反检测补丁。`--window-position` 负到屏幕外（如 -32000）在 macOS 上会被夹回工作区左上角，并写回 profile，下次直接恢复到左上角。跨进程改窗口层级会被窗口服务器忽略。`visible=False` 时 Chrome 一抢到最前面，就把焦点还给用户正在用的应用（`window_sink.py`），窗口留在那个应用下面。`--headed` / 登录仍前台显示。被挡住时关闭 `CalculateNativeWinOcclusion`，避免页面被当成 hidden；`hasFocus` 不再保证为 true。
@@ -33,15 +45,15 @@
 - **空白页防护**：`goto_guarded()` 统一包装导航，跳白自动重试 2 次（截图留证），仍失败返回诊断文案。触发时排查：确认装了 patchright → 关代理/TUN → 换网络 → 稍后再试
 - **profile 污染**：一次被标记的风控事件会让 profile 的安全 cookie 被拉黑，之后换浏览器换网络都无效。处置：`rm -rf ~/.poseidon/outreach/boss/profile` 重新扫码
 
-## 登录
+## 登录（回退路径）
 
-- 扫码登录，登录态 cookie `wt2`，实测约 **7 天** 有效
+- 扫码登录，登录态 cookie `wt2`，实测约 **7 天** 有效；扫码弹窗 10 分钟超时
 - 登录页默认停在短信验证码标签，`login.py` 自动切「APP扫码登录」；二维码约 2-3 分钟过期，脚本自动点「点击刷新」
 - 检查方式：`login.py --check` 只读 profile 里的 `wt2`（`Default/Cookies`），不启动浏览器。扫码流程里仍用 `_lib.has_login`。登录态存 `~/.poseidon/outreach/boss/profile/`
 
 ## 搜索：接口拦截
 
-**数据源**：SPA 加载搜索页时自己 POST `https://www.zhipin.com/wapi/zpgeek/search/joblist.json`，响应 `zpData.jobList[]` 为明文结构化数据（**无字体反爬**）。脚本用 `page.expect_response` 确定性等待（sync 模式禁止在 response 回调里取 body，会死锁——必须等 context 退出后取）。
+**数据源**：SPA 加载搜索页时自己 POST `https://www.zhipin.com/wapi/zpgeek/search/joblist.json`，响应 `zpData.jobList[]` 为明文结构化数据（**无字体反爬**）。browse 主路径在导航前 `network.start()`、结束后 `network.stop()`，按 URL 过滤取 `body.text`（`truncated=true` 的响应跳过）；回退路径用 `page.expect_response`（sync 模式禁止在 response 回调里取 body，会死锁——必须等 context 退出后取）。
 
 **分页 = 无限滚动**：滚到底部 SPA 自动 POST 下一批（每批 15 条，`zpData.hasMore` 标记是否还有）。**URL 的 `page` 参数被 SPA 无视**（page=2 仍返回第 1 批），勿用。
 

@@ -15,7 +15,7 @@ Skill 是 Claude Code 的插件机制，通过声明式配置让 Claude 获得�
 ```
 skill-name/
 ├── SKILL.md          # 必需 — 技能定义文件
-├── scripts/          # 可选 — 确定性计算脚本（Python/Bash）
+├── scripts/          # 可选 — 确定性计算脚本（Python/Bash）；MCP 驱动型 skill 可放 JS 驱动（由 Claude 经 MCP 执行）
 ├── references/       # 可选 — 参考文档，按需加载到上下文
 ├── assets/           # 可选 — 模板等输出用文件
 └── LICENSE.txt       # 可选
@@ -189,6 +189,7 @@ Poseidon/
 2. **Skill 自包含**：每个 skill 目录独立携带自己的 `references/` 和 `scripts/`，可直接安装到 `.claude/skills/` 下使用，无跨 skill 耦合
 3. **Skill 即入口**：每个 `SKILL.md` 是唯一的 Claude 入口点，通过 `description` 字段实现自动发现
 4. **确定性计算外置**：字数统计、正文提取等纯计算逻辑用 Python 脚本；推理决策保留在 SKILL.md 工作流中
+5. **MCP 驱动型 skill**：浏览器 I/O 等必须经外部 MCP 执行的动作，外置为 `scripts/*.js` 驱动（只定义 `run(args)`），Claude 只负责传参与编排；参数/结果经临时 JSON 往返，纯计算与落盘仍由 Python 脚本（如 `ingest.py`）完成。驱动依赖的 MCP 须在 SKILL.md 与 README 写明
 5. **L3 按需加载**：reference 文档在 SKILL.md 工作流中按步骤显式引用，不预加载
 
 ### 3.3 插件安装

@@ -596,16 +596,19 @@ class WorkflowContracts(unittest.TestCase):
         text = SKILL.read_text(encoding="utf-8")
         self.assertIn("--show-config", text)
         self.assertIn("--plan-target", text)
-        self.assertIn("--links", text)
+        self.assertIn('"links"', text)
         self.assertIn("--merge-rounds", text)
-        self.assertIn("--verify", text)
-        self.assertIn("COOLDOWN_REQUIRED", text)
+        self.assertIn("verify:true", text)
         self.assertNotIn("别当日常流程跑", text)
         self.assertIn("不得代确认", text)
-        self.assertIn("弹窗位置要调整吗", text)
-        self.assertIn("--set-window", text)
-        self.assertIn("没回答之前不要", text)
-        self.assertIn("pages[].bodyTextHead", text)
+        # browse 主路径：登录/验证码走 handoff，不启动独立浏览器
+        self.assertIn("handoff", text)
+        self.assertIn("network.start", text)
+        self.assertIn("boss-args.json", text)
+        # 回退路径的会话冷却/窗口/诊断仍在连接手册里
+        ref = (SKILL.parent / "references" / "boss-zhipin.md").read_text(encoding="utf-8")
+        for needle in ("COOLDOWN_REQUIRED", "--set-window", "pages[].bodyTextHead", "10 分钟"):
+            self.assertIn(needle, ref, needle)
         lib_src = (Path(__file__).resolve().parent / "_lib.py").read_text(encoding="utf-8")
         self.assertNotIn("OFFSCREEN_POS", lib_src)
         self.assertNotIn('arg_list.append("--window-position=-32000', lib_src)
@@ -723,6 +726,57 @@ class WindowPosition(unittest.TestCase):
         payload = _lib.window_bounds_payload({"x": 1, "y": 2, "width": 3, "height": 4})
         self.assertEqual(payload["windowState"], "normal")
         self.assertEqual(payload["left"], 1)
+
+
+class BrowseDriverContracts(unittest.TestCase):
+    """browse 主路径：驱动形状、选择器双份同步、长任务参数都要锁住。"""
+
+    def setUp(self):
+        self.browse = Path(__file__).resolve().parent.parent / "browse"
+
+    def test_drivers_expose_run_and_long_tasks_flush(self):
+        for name in ("probe.js", "search.js", "detail.js", "apply.js"):
+            src = (self.browse / name).read_text(encoding="utf-8")
+            self.assertIn("async function run(", src, name)
+        search_src = (self.browse / "search.js").read_text(encoding="utf-8")
+        self.assertIn("network.start()", search_src)
+        self.assertIn("network.stop()", search_src)
+        apply_src = (self.browse / "apply.js").read_text(encoding="utf-8")
+        self.assertIn("flush()", apply_src)  # execute 被截断时保留已完成部分
+
+    def test_js_and_python_selectors_match(self):
+        apply_src = (self.browse / "apply.js").read_text(encoding="utf-8")
+        block = re.search(r"const SEL = \{(.*?)\n  \};", apply_src, re.S)
+        self.assertIsNotNone(block, "apply.js 缺少 SEL 定义")
+        js = {}
+        rest = block.group(1)
+        for m in re.finditer(r"(\w+):\s*\[", rest):
+            # 选择器里含 "]"（如 a[ka=...]），必须按引号状态找数组结尾
+            i, depth, quote = m.end(), 1, ""
+            while i < len(rest) and depth:
+                ch = rest[i]
+                if quote:
+                    if ch == quote:
+                        quote = ""
+                elif ch in "\"'":
+                    quote = ch
+                elif ch == "[":
+                    depth += 1
+                elif ch == "]":
+                    depth -= 1
+                i += 1
+            body = rest[m.end():i - 1]
+            pairs = re.findall(r'"([^"]*)"|\'([^\']*)\'', body)
+            js[m.group(1)] = [a or b for a, b in pairs]
+        self.assertEqual(js["start"], _lib.SEL["detail"]["start_chat"])
+        self.assertEqual(js["cont"], _lib.SEL["detail"]["continue_chat"])
+        self.assertEqual(js["input"], _lib.SEL["chat"]["input"])
+        self.assertEqual(js["send"], _lib.SEL["chat"]["send"])
+
+    def test_skill_documents_timeout_and_chunking(self):
+        text = SKILL.read_text(encoding="utf-8")
+        self.assertIn("timeoutMs: 0", text)
+        self.assertIn("只跑一个城市", text)
 
 
 if __name__ == "__main__":
