@@ -1,10 +1,65 @@
 # dev-tools
 
-**开发提效插件 —— 覆盖代码实施、代码审查、需求计划、PR 创建、变更集生成、文档同步、README 生成、知识提取与诊断调试。**
+**开发提效插件 —— 从需求计划到代码实施、审查与 PR 提交，覆盖完整开发链路，另含文档同步、README 生成与诊断调试。**
 
-技能按开发流程串联：`plan` 澄清需求并拆分任务，`code-agent` 落地实现，`code-review` 审查变更，`gen-changeset` 生成变更集/发版说明，`pr` 提交 PR/MR；`debugger`、`doc-sync`、`extra-knowledge`、`gen-readme` 覆盖独立场景。
+主线技能可以单独调用，也可以链式派发：`plan` 澄清需求并拆分任务，`code-agent` 落地实现，`code-review` 审查变更，`gen-changeset` 生成变更集，`pr` 提交 PR/MR。
 
-## 技能一览
+## 目录
+
+- [亮点](#亮点)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [使用](#使用)
+- [Hooks 与桌面通知](#hooks-与桌面通知)
+- [平台支持](#平台支持)
+- [文档](#文档)
+- [许可证](#许可证)
+
+## 亮点
+
+- **一条链跑完开发流程** — `plan` → `code-agent` → `code-review` → `pr`，每步都能独立使用，也能由 `plan` 分批派发。
+- **产出先过脚本校验** — `gen-changeset` 用 `changeset_lint.py` 校验变更集，`gen-readme` 用 `readme_audit.py` 审计 README，`code-review` 用依赖普查脚本辅助判断。
+- **跨平台同源** — 同一份技能源码装到 Claude Code、Codex、Cursor；Claude 与 Codex 另带桌面通知 hooks。
+
+## 安装
+
+### 环境要求
+
+- Python 3
+- `git`
+- Claude Code 或 Codex CLI（按目标平台）
+
+```bash
+git clone https://github.com/HackNerd1/Poseidon.git
+cd Poseidon
+python3 scripts/install.py --platform claude --scope user --plugin dev-tools
+```
+
+安装器会生成 `.claude/generated/plugins/dev-tools/` 与 marketplace 清单，再调用 `claude plugin install` 完成注册。
+
+<details>
+<summary>装到其他平台</summary>
+
+```bash
+python3 scripts/install.py --platform codex --scope user --plugin dev-tools
+python3 scripts/install.py --platform cursor --scope repo --plugin dev-tools
+```
+
+`--scope repo` 安装到当前项目而非用户级目录；Cursor 只复制技能目录，不注册插件、也不支持 hooks。
+
+</details>
+
+## 快速开始
+
+```text
+/plan 为「支持多城市岗位搜索」制定实施计划
+```
+
+`plan` 会先澄清阻塞未知数，再产出需求文档、总体计划与任务拆分；确认后按批次交给 `code-agent` 实施。
+
+## 使用
+
+### 技能一览
 
 | 技能 | 说明 | 触发方式 |
 |------|------|----------|
@@ -18,29 +73,9 @@
 | `extra-knowledge` | 代码仓库知识提取：项目扫描与模块映射 → 并行模块分析 → 输出知识报告到 `.Poseidon/extra-knowledge/` | “从这个仓库提取知识”“分析值得学习的设计” |
 | `gen-readme` | 生成/改写/审查 README：按仓库事实选 library / cli / app / monorepo / internal-service 模板，可选 banner、图标、图表，最后用脚本审计 | “写 README”“完善 README”“README 审查” |
 
-## 安装
+### 链式使用
 
-前置条件：Python 3 与 `git`；使用 Claude Code 或 Codex 插件流程时需已安装对应 CLI。
-
-```bash
-git clone https://github.com/HackNerd1/Poseidon.git
-cd Poseidon
-python3 scripts/install.py --platform claude --scope user --plugin dev-tools
-```
-
-安装器会生成 `.claude/generated/plugins/dev-tools/` 与 marketplace 清单，再调用 `claude plugin install` 完成注册。把 `--platform` 换成 `codex` 或 `cursor` 可装到其他平台；`--scope repo` 安装到当前项目而非用户级目录。
-
-## 使用
-
-技能默认可作为斜杠命令调用，也可以直接用自然语言描述任务触发：
-
-```text
-/plan 为「支持多城市岗位搜索」制定实施计划
-/code-review
-/gen-readme 更新本仓库根 README
-```
-
-链式使用时，`plan` 会调用 `code-agent` 实施、调用 `doc-sync` 同步计划文档；`code-agent` 的实现结果可以交给 `code-review` 审查，再交给 `pr` 提交。
+`plan` 会调用 `code-agent` 实施、调用 `doc-sync` 同步计划文档；`code-agent` 的实现结果可以交给 `code-review` 审查，再交给 `pr` 提交。也可以跳过计划，直接对现有改动说“代码审查”。
 
 ## Hooks 与桌面通知
 
@@ -67,6 +102,13 @@ Codex 通知 hook 使用 `--quiet --best-effort`，避免普通日志污染 Code
 | Claude Code | 插件包 `.claude/generated/plugins/dev-tools/` | 支持 |
 | Codex | 插件包 `.codex/generated/plugins/dev-tools/` | 支持 |
 | Cursor | 复制到 `.cursor/skills/` | 不支持（安装器只复制技能） |
+
+## 文档
+
+- [各技能 SKILL.md 与 references](skills/) — 工作流、判定标准与模板
+- [架构与 Skill 规范](../../docs/architecture.md) — Skill 目录、frontmatter 格式与设计模式
+- [Skill 编写最佳实践](../../docs/claude-agent-skills-best-practices.md) — 简洁原则与渐进式披露
+- [根 README](../../README.md) — 仓库安装与插件总览
 
 ## 许可证
 
