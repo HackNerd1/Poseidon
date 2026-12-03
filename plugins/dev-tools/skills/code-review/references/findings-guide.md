@@ -1,123 +1,23 @@
 # Findings Guide
 
-Use when writing review findings. Optimize for **scanability**: summary first, then numbered items the reader can jump through.
+Lead with a bold, one-sentence verdict naming the reviewed target and the most consequential outcome. If the review found no actionable issues, state that in the verdict. Include a coverage limit in the verdict when it changes what the reader can conclude.
 
-## Report Skeleton
+Give confirmed findings in descending severity, with one short paragraph per root cause and a blank line between paragraphs. Use `**1 → [Severity] Concrete impact and trigger.**` for multiple findings and `**→ [Severity] Concrete impact and trigger.**` for a single finding. A reader scanning only the bold text should understand what blocks merging and why.
 
-```md
-## Review Findings
+- **Critical, blocking** applies to credible severe outcomes such as data loss, a serious authorization regression, or a broken deployment.
+- **Warning, blocking** applies to a material regression, contract violation, or test gap that should be addressed before merging. For a test gap, name the important behavior left unprotected and the test that would catch its regression.
+- **Suggestion, non-blocking** applies to a concrete improvement whose current impact permits merging. Omit stylistic preferences and issues already handled by automation unless requested.
 
-**Scope:** <staged | unstaged | PR #N | path/commit> — <one-line what changed>
-**Summary:** <one sentence: counts by severity + overall verdict>
+Give each finding a concrete correction or verification step and end it with the smallest useful changed-file location. Keep exact thresholds, affected versions, preconditions, and material caveats beside the claim they qualify. Include supporting code, tests, documentation, or external links when the finding depends on them.
 
-### Critical
-None.
+Example verdict and finding:
 
-### Warnings
+> **The retry change has one merge blocker. A timeout after a successful write can create a duplicate order.**
+>
+> **→ [Warning, blocking] Retrying after a committed write can create a second order.** The retry generates a new idempotency key. Reuse the original key and test a timeout after the write commits. `orders/retry.ts:42`
 
-1. **[Architecture] Title in plain language**
-   - Where: `path/to/file.ts:42`
-   - Trigger: `Fan-in` _(only for architecture / redundancy)_
-   - Issue: <what is wrong — one line>
-   - Why: <why it matters — one line>
-   - Fix: <what to change — one line>
+A plausible concern with missing evidence belongs under open questions or validation gaps if it could change the verdict. Flag pre-existing issues only where the change exposes or worsens them, or where the requested scope explicitly includes them.
 
-### Suggestions
+Close with material review limits and relevant test results. Describe the inspected callers and blind spots when compatibility or blast radius depends on that coverage. Omit empty sections and repeated summaries. When the user asks for a detailed review, include the full reasoning and evidence in short blocks.
 
-1. **[Redundancy] Title in plain language**
-   - Where: `path/to/file.ts:10-20`
-   - Trigger: `Redundant design`
-   - Issue: ...
-   - Why: ...
-   - Fix: ...
-
-### Residual risks
-- <gap, untested path, or sample-based blind spot — or omit section if none>
-```
-
-## Layout Rules
-
-1. **Scope + Summary first** — reader knows what was reviewed and how bad it is before details
-2. **Severity order** — Critical → Warnings → Suggestions
-3. **Skip empty severity sections** — except when there are lower findings and Critical is clean, keep `### Critical` with `None.` so the top risk is obvious
-4. **Number findings** within each severity (`1.`, `2.`, …)
-5. **Title line** = `[Category]` + short plain-language title (not the full Issue sentence)
-6. **Where** on its own line with path/line (multiple paths OK, comma-separated or bulleted under Where)
-7. **Trigger** only for architecture / redundancy findings; omit otherwise
-8. **Issue / Why / Fix** — one line each; no multi-paragraph essays
-9. **No findings** → say so under Summary, skip severity sections, still list Residual risks / test gaps if any
-10. **Architecture Coverage** (when needed) goes **after** findings, not before
-
-## Field Meanings
-
-| Field | Meaning |
-|-------|---------|
-| Title | Scannable label for the finding |
-| Where | File path and line (or range) |
-| Trigger | `Cohesion`, `Coupling`, `Fan-in`, `Fan-out`, `Cycle`, `Boundary violation`, `Redundant design` |
-| Issue | What is wrong |
-| Why | Impact or root cause |
-| Fix | Concrete change (prefer delete/merge/move over “consider refactoring”) |
-
-No speculative “might someday” wording unless the risk is evidenced now.
-
-## Architecture Coverage Block
-
-Use when discussing fan-in, fan-out, blast radius, shared modules, planners, runtimes, registries, or public APIs.
-
-```md
-## Architecture Coverage
-- Module: `src/runtime/useTimelineCommandRuntime.ts`
-- Fan-in: approximate, 5 callers found via repo search
-- Fan-out: exact, 7 direct imports
-- Inbound inspected: `useTimelineResourceDrop`, `useTimelineClipInteractions`, `useTimelineCommandActions`
-- Outbound inspected: `timelineCommands/assembly`, `history`, `selection`
-- Tests inspected: `useTimelineCommandRuntime.test.ts`, `timelineCommands.test.ts`
-- Blind spots: no direct test for `planClipPasteAssembly`
-```
-
-## Category Tags
-
-Use one of:
-- `[Correctness]`
-- `[Architecture]`
-- `[Redundancy]`
-- `[Doc-Code]`
-- `[Security]`
-- `[Performance]`
-- `[Style]`
-- `[Testing]`
-
-Use `[Redundancy]` for unused / duplicated / speculative structure (see `redundant-design.md`). Use `[Architecture]` when the primary issue is boundary, cycle, cohesion, or coupling with current dependents.
-
-## Severity Guidance
-
-### Critical
-
-- Incorrect behavior, crash, or data loss
-- Security exposure
-- Architecture breakage with high blast radius
-- Merge-blocking reviewability issues (e.g. unresolved conflicts)
-
-### Warnings
-
-Should fix soon because it increases:
-- Regression risk
-- Maintenance cost
-- Architectural drift
-- Redundant / divergent paths
-- Test fragility
-- Compatibility risk in shared modules
-
-### Suggestions
-
-Non-blocking but worth improving for clarity, simpler necessary design, better tests, or lower future coupling.
-
-## Writing Guidance
-
-- Be specific: name the symbol, contract, or dependency
-- Impact over preference
-- One strong issue over many weak nits
-- Do not over-interpret: if evidence is only a sampled caller list, say so
-- When behavior and broad formatting churn mix, call out reviewability risk
-- Prefer concrete deletes/merges/moves in Fix over vague “consider refactoring”
+Formatting adapted from [attention-span v0.12](https://github.com/alexgreensh/attention-span).

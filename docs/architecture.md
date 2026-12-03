@@ -42,7 +42,7 @@ description: 技能描述       # 最长 1024 字符，说明做什么和何时�
 | `agent` | string | 否 | 子 agent 类型（需 `context: fork`） |
 | `allowed-tools` | string | 否 | 技能运行时免确认的工具列表 |
 | `model` | string | 否 | 模型覆盖：`haiku` / `sonnet` / `opus` / `inherit` |
-| `disabel-model-invocation` | boolean | 否 | 禁止 Claude 自动触发此技能 |
+| `disable-model-invocation` | boolean | 否 | 设为 `true` 时禁止 Claude 自动触发此技能 |
 | `user-invocable` | boolean | 否 | 设为 `false` 隐藏 `/` 菜单项 |
 | `paths` | string/list | 否 | Glob 模式，限制技能自动激活的文件范围 |
 | `hooks` | object | 否 | 生命周期钩子（作用域限此技能） |
@@ -158,30 +158,12 @@ plugin-name/
 ```
 Poseidon/
 ├── README.md
-├── docs/
-│   └── architecture.md        # 本文档
-├── plugins/                   # 插件根目录
-│   └── ruankao/               # 软考备考插件
-│       ├── skills/
-│       │   ├── write-paper/   # 论文从零写作
-│       │   │   ├── SKILL.md
-│       │   │   ├── references/   # 写作技巧、范文、PRD、方法论
-│       │   │   └── scripts/      # count_chars.py
-│       │   ├── enhance-paper/ # 论文优化
-│       │   │   ├── SKILL.md
-│       │   │   ├── references/   # 写作技巧、范文、PRD
-│       │   │   └── scripts/      # count_chars.py
-│       │   ├── teleprompter/  # 帮记词生成
-│       │   │   └── SKILL.md
-│       │   └── tts/           # 文本转语音
-│       │       ├── SKILL.md
-│       │       └── scripts/      # extract_body, tts_edge, tts_tencent
-│       └── README.md
-│   └── dev-tools/             # 开发提效插件（预留）
-│   └── life-automation/       # 生活自动化插件（预留）
-└── .claude/
-    └── settings.local.json
+├── docs/                      # 架构与项目文档
+├── plugins/                   # 插件源码与元数据
+└── scripts/                   # 安装器与平台适配器
 ```
+
+各插件的目录、用途和入口见 [README 的插件一览](../README.md#插件一览packages)。
 
 ### 3.2 设计原则
 
@@ -194,20 +176,17 @@ Poseidon/
 
 ### 3.3 插件安装
 
-通过 Claude Code 标准插件机制安装：
+在仓库根目录运行安装器。它会生成 Claude 插件包、注册本地 Marketplace，并按项目作用域安装指定插件。
 
 ```bash
-# 生成 Claude 平台插件包
-python scripts/install.py --platform claude --scope repo --plugin ruankao --yes
+python3 scripts/install.py --platform claude --scope repo --plugin ruankao
+```
 
-# 注册 Marketplace（首次）
-/plugin marketplace add poseidon https://github.com/HackNerd1/Poseidon
+本地测试时，可以只生成插件包，再用 `--plugin-dir` 为当前 Claude Code 会话加载它。
 
-# 安装插件
-/plugin install ruankao@poseidon
-
-# 或本地路径安装
-/plugin install ./.claude/generated/plugins/ruankao
+```bash
+python3 scripts/install.py --platform claude --scope repo --plugin ruankao --generate-only
+claude --plugin-dir ./.claude/generated/plugins/ruankao
 ```
 
 安装器支持两种 Skill 复制模式，并且每种模式都支持 `repo` / `user` scope：
@@ -273,11 +252,13 @@ tools: ["Read", "Write", "Grep"]
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `name` | 是 | 3-50 字符，小写+连字符 |
-| `description` | 是 | 含 `<example>` 触发示例 |
-| `model` | 是 | `inherit` / `sonnet` / `opus` / `haiku` |
-| `color` | 是 | `blue` / `cyan` / `green` / `yellow` / `magenta` / `red` |
-| `tools` | 否 | 工具列表，省略或 `["*"]` 为全权限 |
+| `name` | 是 | 最多 256 字符的唯一标识符，不能包含 `:` |
+| `description` | 是 | 说明 Claude 应在什么情况下派发任务给此 Agent |
+| `model` | 否 | 可用模型别名、完整模型 ID 或 `inherit`。省略时由 Claude Code 按模型选择顺序决定 |
+| `color` | 否 | 任务列表和对话记录的显示颜色 |
+| `tools` | 否 | 可用工具列表。省略时继承子 Agent 可用的工具，调用仍受会话和组织的权限规则约束 |
+
+完整字段见 [Claude Code 子 Agent 文档](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields)。
 
 ---
 

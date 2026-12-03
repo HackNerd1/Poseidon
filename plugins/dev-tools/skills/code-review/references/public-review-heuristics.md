@@ -1,53 +1,8 @@
-# Public Review Heuristics
+# Public Review Guidance
 
-Use when repo-local architecture guidance is not enough and you need external heuristics.
+Use repository requirements and the versions actually in use to decide whether external guidance applies. When searching, use public API names, public standards, and general descriptions. Keep private source and secrets out of external queries.
 
-These heuristics **support** judgment. They do not override repository architecture or first-principles necessity. Do not force-fit a label when evidence is thin.
-
-## How to use
-
-Apply the First Principles section in `../SKILL.md` first. Use a heuristic only when it explains a concrete defect or risk; discard speculative “future-proofing”.
-
-## Reference 1: Google Engineering Practices
-
-Summary:
-- Review design quality, not only local correctness
-- Prefer comments that improve long-term code health over cosmetic nitpicks
-- Complexity is review-worthy when it makes the system harder to understand, change, or test — even if behavior is correct
-- Approve incremental improvement; do not block solely for perfection
-
-How to apply:
-- Prioritize correctness, necessary design, and tests above style
-- Separate blocking findings from non-blocking suggestions
-- Flag reviewability issues when unrelated churn hides behavioral change
-
-Sources:
-- https://google.github.io/eng-practices/review/reviewer/standard.html
-- https://google.github.io/eng-practices/review/reviewer/looking-for.html
-
-## Reference 2: Module Metrics (pointer)
-
-Coupling, cohesion, fan-in, fan-out, and optional instability are defined operationally in `module-review-guide.md`.
-
-Use this section only for external reading; do not duplicate a second scoring system here.
-
-Sources:
-- https://en.wikipedia.org/wiki/Coupling_%28computer_programming%29
-- https://en.wikipedia.org/wiki/Cohesion_%28computer_science%29
-- https://en.wikipedia.org/wiki/Efferent_coupling
-
-## Reference 3: Architecture Erosion
-
-Summary:
-- Drift is often missed when reviewers only read changed lines
-- Common patterns: cycles, duplicate functionality, layer bypasses, local shortcuts that weaken extension points, and structure added without a current need (see `redundant-design.md`)
-
-How to apply:
-- Inspect dependency direction and extension-point bypasses
-- Call out duplicates instead of accepting near-copies in a second module
-- Escalate cycles and weakened seams even when local code looks clean
-- Ask “is this structure necessary for today’s job?” before accepting new abstractions
-
-Sources:
-- https://arxiv.org/abs/2201.01184
-- https://arxiv.org/abs/2212.12168
+- **Google Engineering Practices** covers design, functionality, complexity, and tests. Ask whether a test would fail when the affected behavior breaks. [What to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html)
+- **Google Engineering Practices** recommends explaining why feedback matters and giving the author enough guidance to resolve it. [How to write review comments](https://google.github.io/eng-practices/review/reviewer/comments.html)
+- **GitLab** distinguishes merge blockers from optional feedback and recommends using automation for style enforcement. [Code review guidelines](https://docs.gitlab.com/development/code_review/)
+- **OWASP** provides security-focused review guidance. Use it to identify the relevant trust boundary and verify whether the implementation enforces the expected control. [Code Review Guide](https://owasp.org/www-project-code-review-guide/)
