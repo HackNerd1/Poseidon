@@ -20,7 +20,7 @@
 
 | 插件 | 路径 | 适用场景 | 技能数 | 版本 | README |
 |------|------|----------|------|------|--------|
-| `dev-tools` | `plugins/dev-tools` | 开发提效 — 代码实施、审查、计划、PR、变更集生成、文档同步、README 生成、诊断调试、桌面通知 | 9 | 0.3.0 | [README](plugins/dev-tools/README.md) |
+| `dev-tools` | `plugins/dev-tools` | 开发提效 — 代码实施、审查、计划、PR、提交信息、变更集生成、文档同步、README 生成、诊断调试、桌面通知 | 10 | 0.3.0 | [README](plugins/dev-tools/README.md) |
 | `algo-coach` | `plugins/algo-coach` | 算法学习 — LeetCode 题目初始化、hello-algo 知识点关联、解法优化 | 3 | 0.1.0 | [README](plugins/algo-coach/README.md) |
 | `resume` | `plugins/resume` | 简历与面试 — 项目经验提取、简历生成、多格式导出、面试准备 | 5 | 0.1.0 | [README](plugins/resume/README.md) |
 | `outreach` | `plugins/outreach` | 求职触达 — 打招呼语生成、自动投递简历（BOSS直聘、remotecn 远程岗搜索） | 2 | 0.2.0 | [README](plugins/outreach/README.md) |
