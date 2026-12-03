@@ -30,7 +30,25 @@
 
 ## 快速开始
 
-### 环境要求
+### 使用 `npx skills add` 安装技能
+
+需要 Node.js 22.20 或更高版本。在目标项目目录运行：
+
+```bash
+# 安装全部技能到当前项目的 Codex
+npx skills add HackNerd1/Poseidon --skill '*' -a codex -y
+
+# 只安装 code-review，供 Codex 跨项目使用
+npx skills add HackNerd1/Poseidon --skill code-review -a codex -g -y
+```
+
+`-a codex` 可换成 `-a claude-code` 或 `-a cursor`。`npx` 从 npm 获取 `skills` CLI，技能源码由 CLI 直接从 GitHub 获取。Poseidon 无需发布 npm 包。
+
+这个入口安装技能目录。需要注册 marketplace 插件或启用 `dev-tools` 的桌面通知 hooks 时，请使用下面的仓库安装器。
+
+### 使用仓库安装器安装插件
+
+环境要求：
 
 - Python 3（安装器只用标准库）
 - `git`
