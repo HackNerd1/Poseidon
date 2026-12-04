@@ -226,19 +226,19 @@ def render_text(result: CensusResult) -> str:
 
 def render_markdown(result: CensusResult) -> str:
     lines = [
-        "## Architecture Coverage",
+        "## Dependency Census",
         f"- Module: `{result.module}`",
         f"- Fan-in: {result.fan_in_status}, {len(result.inbound_dependents)} dependents found",
         f"- Fan-out: {result.fan_out_status}, {len(result.outbound_dependencies)} dependencies found",
-        f"- Inbound dependents inspected: `{'`, `'.join(result.inbound_dependents[:8])}`"
+        f"- Candidate inbound dependents: `{'`, `'.join(result.inbound_dependents[:8])}`"
         if result.inbound_dependents
-        else "- Inbound dependents inspected: `<none found>`",
-        f"- Outbound dependencies inspected: `{'`, `'.join(result.outbound_dependencies[:8])}`"
+        else "- Candidate inbound dependents: `<none found>`",
+        f"- Candidate outbound dependencies: `{'`, `'.join(result.outbound_dependencies[:8])}`"
         if result.outbound_dependencies
-        else "- Outbound dependencies inspected: `<none found>`",
-        f"- Tests inspected: `{'`, `'.join(result.test_candidates[:8])}`"
+        else "- Candidate outbound dependencies: `<none found>`",
+        f"- Candidate tests: `{'`, `'.join(result.test_candidates[:8])}`"
         if result.test_candidates
-        else "- Tests inspected: `<none found>`",
+        else "- Candidate tests: `<none found>`",
         f"- Blind spots: {'; '.join(result.blind_spots)}" if result.blind_spots else "- Blind spots: `<none noted>`",
     ]
     return "\n".join(lines)
@@ -269,7 +269,7 @@ def main() -> int:
         module=normalize_module_path(module_path, repo_root),
         repo_root=repo_root.as_posix(),
         fan_in_status="approximate",
-        fan_out_status="exact for direct imports; approximate for indirect runtime edges",
+        fan_out_status="approximate, based on recognized import patterns",
         inbound_dependents=inbound_dependents,
         outbound_dependencies=outbound_dependencies,
         test_candidates=test_candidates,

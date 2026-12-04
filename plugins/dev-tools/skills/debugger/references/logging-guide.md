@@ -19,11 +19,11 @@ Add logs at critical nodes in the data flow:
 
 ### Format Convention
 
-Regardless of language, follow a consistent format:
+Regardless of language, follow a consistent record shape:
 
 ```
 Good log: structured, tagged, contains key data needed for decisions
-  Format: [Module.operation] key1=value1, key2=value2, ...
+  Format: [Module.operation] <serialized structured payload>
 
 Bad log: no context, ambiguous values
 ```
@@ -54,8 +54,8 @@ During diagnosis, mark all temporary logs with a `[DEBUG]` prefix for easy batch
 [DEBUG][Module.operation] key1=value1, ...
 ```
 
-After diagnosis, search for `[DEBUG]` to locate and remove all temporary logs at once.
+Temporary diagnostic logs do not need feature flags, configuration switches, or other runtime controls. Add them directly when authorized.
 
 ## Cleanup
 
-After diagnosis is complete and the fix is verified, remove all log statements added during the session. Keep the code clean.
+After verification passes, ask the user whether to clean up the debug logs added during diagnosis. If the user chooses cleanup, search for `[DEBUG]` and remove the log statements added during the session. If the user chooses to keep them, leave them in place.
