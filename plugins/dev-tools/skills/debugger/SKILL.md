@@ -1,5 +1,5 @@
 ---
-name: debug
+name: debugger
 description: 'Diagnostic debug workflow. Triggers when users provide logs, describe bug symptoms, report white screen / render anomalies / data mismatches, or other runtime issues. Use cases: log-based bug analysis, canvas rendering blank, data vs expected mismatch, audio/video playback issues, third-party library debugging.'
 ---
 
@@ -34,7 +34,13 @@ After reading the provided logs, determine:
 
 > The current logs lack information about [specific stage], making it impossible to determine the root cause. Should I add logging to the code to capture [specific data]?
 
-Only add logs after the user agrees. Follow the conventions in `references/logging-guide.md` when adding logs.
+Only add logs after the user agrees. Read `references/logging-guide.md` for the shared conventions, then read only the environment reference that matches the code being instrumented:
+
+- Browser Console → `references/browser.md`
+- Node.js or other JavaScript runtime → `references/node.md`
+- Python runtime → `references/python.md`
+
+If the runtime is unclear, identify it from the project files or ask the user before choosing a logging syntax.
 
 ### Step 3: Locate & Analyze
 
@@ -81,12 +87,7 @@ After the fix, guide the user to verify:
 
 ### Step 7: Log Cleanup
 
-After verification passes, ask the user:
-
-> Verification passed. Should I clean up the debug logs added during diagnosis?
-
-- **User chooses cleanup**: remove all debug log statements added during this session, keeping the code clean
-- **User chooses keep**: end the workflow
+After verification passes, follow the cleanup procedure in `references/logging-guide.md`.
 
 ### Step 8: Notify Completion
 
@@ -108,7 +109,7 @@ The summary should briefly describe the outcome — root cause found, fix applie
 3. **List causes only, don't modify**: Step 3 only outputs a list of possible causes — no code changes
 4. **Wait for explicit instruction**: only modify code after the user says "fix" / "change" / "modify" or equivalent
 5. **Minimal changes**: only modify code directly related to the issue — no opportunistic refactoring
-6. **Reversible logging**: debug logs are temporary — remove them when done, leave no trace
+6. **Reversible logging**: follow the temporary-log and cleanup guidance in `references/logging-guide.md`
 7. **Traceable records**: when the user agrees, record issues to docs/issues/ for future reference
 
 ## Edge Cases

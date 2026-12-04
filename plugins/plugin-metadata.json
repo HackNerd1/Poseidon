@@ -25,20 +25,47 @@
       "category": "Education"
     },
     "dev-tools": {
-      "version": "0.1.4",
-      "description": "开发提效工具集 — 覆盖 Debug 诊断、代码审查辅助、日志分析等开发场景",
+      "version": "0.3.0",
+      "description": "开发提效工具集 — 覆盖 Debug 诊断、代码审查、变更集生成、README 生成、文档同步等开发场景",
       "author": {
         "name": "Hansel"
       },
       "license": "MIT",
       "keywords": [
-        "debug",
+        "debugger",
         "diagnostic",
         "logging",
         "troubleshooting",
-        "dev-tools"
+        "dev-tools",
+        "readme",
+        "documentation",
+        "gen-readme",
+        "changeset",
+        "changelog",
+        "semver",
+        "release-notes",
+        "gen-changeset"
       ],
       "category": "Development"
+    },
+    "outreach": {
+      "version": "0.2.0",
+      "description": "求职触达工具集 — 生成高回复率打招呼语；自动投递简历工作流（搜索→筛选→招呼语→定制简历→投递），当前支持 BOSS直聘",
+      "author": {
+        "name": "Hansel"
+      },
+      "license": "MIT",
+      "keywords": [
+        "outreach",
+        "打招呼",
+        "求职",
+        "触达",
+        "投递",
+        "JD匹配",
+        "自动投递",
+        "boss直聘"
+      ],
+      "category": "Career"
     },
     "resume": {
       "version": "0.1.0",
