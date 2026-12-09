@@ -99,7 +99,8 @@ python3 scripts/remotecn/search.py --latest
 - [ ] probe.js 已确认登录态（loggedIn=true）
 - [ ] 已询问今日目标 N；--show-config 已展示并经用户确认（含折算公式、搜索城市集）
 - [ ] search.js → ingest.py search → 筛选已循环到可投≥N 或源耗尽（ROUND new_candidates<2）
-- [ ] 勾选前已用 detail.js 批量拉详情，最终表含硬条件标；用户在已核实表上勾选
+- [ ] 勾选前已用 detail.js 批量拉详情，最终表含硬条件标
+- [ ] 已问「要查看完整 JD 吗」：要看的已贴原文，用户在选择后的表上勾选
 - [ ] 招呼语已逐条确认；定制简历只落盘
 - [ ] dry-run 通过 → prepare → apply.js execute → ingest.py record → apply.js verify → record
 - [ ] 台账与跟进已汇总
@@ -175,7 +176,11 @@ python3 scripts/boss/filter.py --table --merge-rounds
 
 标记列里的 `school_211` / `time_window` / `weekly_days` / `weekly_hours` / `degree_master` / `dead_post` / `near_floor` / `degree_above` / `exp_short` 以脚本为准，不要重新心算薪资。`dead_post` 不进推荐。截止过期但 HR 近期活跃的，标注后交用户（`references/matching.md`）
 
-4. 出最终表，等用户勾选。复核后可投仍 < N、且上一轮 `new_candidates≥2`：回到第二步加页或问过用户再换关键词，不要为凑数放宽日上限。`autoConfirm=true` 时只展示，仍不超额
+4. 出最终表前先问一句「要查看完整 JD 吗？」——一次覆盖全部候选，不逐条问：
+   - 看：按表内编号原样贴 `detail-<id>.json` 的 `jdText`（为空用 `rawText`），不摘要、不省略、不改写
+   - 不看：直接出最终表
+   - 只贴用户已圈定的候选，不贴 ABANDON 组
+5. 出最终表，等用户勾选。复核后可投仍 < N、且上一轮 `new_candidates≥2`：回到第二步加页或问过用户再换关键词，不要为凑数放宽日上限。`autoConfirm=true` 时只展示，仍不超额
 
 ### 第四步：物料
 
