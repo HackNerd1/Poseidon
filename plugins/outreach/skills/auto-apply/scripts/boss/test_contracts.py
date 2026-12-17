@@ -565,6 +565,77 @@ class ReplyStatus(unittest.TestCase):
             finally:
                 _lib.DELIVERED_PATH = orig
 
+    def test_reapply_keeps_first_at_and_records_attempts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "delivered.json"
+            orig = _lib.DELIVERED_PATH
+            _lib.DELIVERED_PATH = dest
+            try:
+                link = "https://www.zhipin.com/job_detail/abc.html"
+                _lib.mark_delivered({"link": link, "job": "前端", "company": "甲", "greeting": "首轮"})
+                first = json.loads(dest.read_text(encoding="utf-8"))["delivered"]["abc"]
+                self.assertEqual(len(first["attempts"]), 1)
+                _lib.set_reply_status("abc", "read", dest)
+                _lib.mark_delivered({"link": link, "job": "前端", "company": "甲",
+                                     "greeting": "再次联系", "reapply": True})
+                rec = json.loads(dest.read_text(encoding="utf-8"))["delivered"]["abc"]
+                self.assertEqual(rec["at"], first["at"])
+                self.assertTrue(rec["lastAt"])
+                self.assertEqual([a["greeting"] for a in rec["attempts"]], ["首轮", "再次联系"])
+                self.assertEqual(rec["replyStatus"], "unread")
+            finally:
+                _lib.DELIVERED_PATH = orig
+
+    def test_record_propagates_reapply_from_plan(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "browse_ingest", Path(__file__).resolve().parent.parent / "browse" / "ingest.py")
+        ingest = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ingest)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            dest = tmp / "delivered.json"
+            dest.write_text(json.dumps({"delivered": {"abc": {
+                "job": "前端", "company": "甲", "link": "https://www.zhipin.com/job_detail/abc.html",
+                "at": "2026-01-01T00:00:00+0800", "replyStatus": "read"}}}), encoding="utf-8")
+            plan = tmp / "plan.json"
+            plan.write_text(json.dumps({"batch": "b", "jobs": [
+                {"link": "https://www.zhipin.com/job_detail/abc.html", "job": "前端", "company": "甲",
+                 "greeting": "再次联系", "reapply": True}]}, ensure_ascii=False), encoding="utf-8")
+            result = tmp / "result.json"
+            result.write_text(json.dumps({"batch": "b", "planPath": str(plan), "mode": "EXECUTE", "results": [
+                {"id": "abc", "link": "https://www.zhipin.com/job_detail/abc.html", "status": "sent"}]},
+                ensure_ascii=False), encoding="utf-8")
+            orig = _lib.DELIVERED_PATH
+            _lib.DELIVERED_PATH = dest
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ingest.cmd_record(str(result))
+                rec = json.loads(dest.read_text(encoding="utf-8"))["delivered"]["abc"]
+                self.assertEqual(rec["replyStatus"], "unread")
+                self.assertTrue(rec.get("reapply"))
+                self.assertEqual(rec["greeting"], "再次联系")
+            finally:
+                _lib.DELIVERED_PATH = orig
+
+    def test_reapply_eligibility_and_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "delivered.json"
+            dest.write_text(json.dumps({"delivered": {
+                "old": {"job": "前端", "company": "甲", "link": "u1",
+                        "at": "2026-01-01T00:00:00+0800", "replyStatus": "no_reply"},
+                "replied": {"job": "后端", "company": "乙", "link": "u2",
+                            "at": "2026-01-01T00:00:00+0800", "replyStatus": "replied"},
+            }}), encoding="utf-8")
+            orig = _lib.DELIVERED_PATH
+            _lib.DELIVERED_PATH = dest
+            try:
+                self.assertTrue(_lib.reapply_eligible("old"))
+                self.assertFalse(_lib.reapply_eligible("replied"))
+                self.assertEqual([h["key"] for h in _lib.delivered_history()], ["old"])
+            finally:
+                _lib.DELIVERED_PATH = orig
+
     def test_note_verify_updates_existing_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "delivered.json"

@@ -13,7 +13,7 @@ description: 自动投递简历工作流：按用户简历与求职偏好，在�
 1. **默认人工确认**：启动参数、筛选结果、最终投递都必须经用户确认（`autoConfirm=true` 只跳过勾选，仍要展示清单）。不得代用户确认配置，不得代填 `hoursPerDay`
 2. **频控保守**：日上限默认 50。驱动逐步间隔 2-5s，投递用 `delaySec` 8-20s、每 10 个长休息。触发验证码立即停批次
 3. **验证码即停**：出现安全验证/滑块就停、转人工（browse `handoff()`），绝不自动过验
-4. **台账防重**：同岗位 7 天内不重投；不虚报简历；不超额投过今日目标 N
+4. **台账防重**：同岗位 7 天内不重投；≥7 天重投需用户明确勾选；不虚报简历；不超额投过今日目标 N
 
 ## browse 驱动约定（主路径）
 
@@ -56,7 +56,7 @@ scripts/browse/ingest.py   browse 输出 → jobs/detail/台账（复用 boss/ �
     ├── plan-<批次>.json
     ├── plan-<批次>.run-<时间>.json
     ├── plan-*.result-*.json / plan-*.verify-*.json
-    ├── delivered.json           # 台账；每条有 replyStatus（unread/read/replied/no_reply）
+    ├── delivered.json           # 台账；replyStatus + attempts（历次 at/greeting）；at=首次，lastAt=最近
     ├── diag/                    # 仅回退路径
     ├── resumes/
     └── screenshots/             # 仅回退路径
@@ -98,7 +98,9 @@ python3 scripts/remotecn/search.py --latest
 投递进度:
 - [ ] probe.js 已确认登录态（loggedIn=true）
 - [ ] 已询问今日目标 N；--show-config 已展示并经用户确认（含折算公式、搜索城市集）
+- [ ] 已前置询问「要不要看之前投递过的岗位」（只问，不列清单）
 - [ ] search.js → ingest.py search → 筛选已循环到可投≥N 或源耗尽（ROUND new_candidates<2）
+- [ ] 若前置答「要」：filter.py --history 的历史已投与搜索结果一起交用户勾选；勾中的标 reapply 并重拉详情
 - [ ] 勾选前已用 detail.js 批量拉详情，最终表含硬条件标
 - [ ] 已问「要查看完整 JD 吗」：要看的已贴原文，用户在选择后的表上勾选
 - [ ] 招呼语已逐条确认；定制简历只落盘
@@ -128,6 +130,8 @@ python3 scripts/boss/filter.py --show-config --ack
 ```
 
 不得代确认，不得在确认前加 `--ack`。
+
+配置确认后、开搜前问一句：「要不要看之前投递过的岗位？」只记录答 Y/N，**此时不列清单**；答案是「要」时，列表在搜索完成后与搜索结果一起给（第三步）。
 
 ### 第二步：搜索到目标或源耗尽
 
@@ -165,6 +169,7 @@ python3 scripts/boss/filter.py --table --merge-rounds --new-only
 
 硬条件（211/985、工时窗口、招聘截止、HR 活跃）只在详情页。列表分是上界，不能当最终表给用户勾。
 
+0. 若第一步答了「要」：出初表时同时跑 `python3 scripts/boss/filter.py --history`，把 `filter.py --history` 列出的可重投历史岗位（上限 10 条、按上次投递倒序，见命令输出）与初表一起给用户，默认全不勾，问哪些要重投。勾中的标 `reapply: true`，与推荐项一起进下一步拉详情（**重新拉**，不复用旧 `detail-<id>.json`），计入今天目标 N 与日上限；未勾的不进最终表。答「不」跳过本步。`--table` 里 `applied_Nd` 标表示该岗位在可重投台账中
 1. 用初表圈出拟推荐的 `min(N, 8)` 条，加上可能被勾选的「值得看」边界。不要包含 `ABANDON` 组，也不要对全部候选开详情。超过 12 条先问
 2. 写 `{"links": ["<id>", "..."]}` 到 `<dir>/boss-args.json`，execute `scripts/browse/detail.js`（一次 execute 串行抓完，只读）
 3. 落盘并重新出表：
@@ -184,14 +189,14 @@ python3 scripts/boss/filter.py --table --merge-rounds
 
 ### 第四步：物料
 
-对勾选岗位：招呼语按 `../greeting/references/greeting-principles.md` 与 `../greeting/references/greeting-templates.md` 生成，**不要为写招呼语联网**。JD 用已落盘的 `detail-<id>.json`。单个岗位可调 `greeting`；超过 5 个就直接读那两个文件批量写。未标注居家/远程的岗位，招呼语里加一句询问能否远程；**不要写每天几小时**。
+对勾选岗位：招呼语按 `../greeting/references/greeting-principles.md` 与 `../greeting/references/greeting-templates.md` 生成，**不要为写招呼语联网**。计划项 `reapply: true` 的岗位按 `greeting-principles.md` §10 用「再次联系版」，其余用首轮模板；未勾选的历史已投岗位从计划中剔除。JD 用已落盘的 `detail-<id>.json`。单个岗位可调 `greeting`；超过 5 个就直接读那两个文件批量写。未标注居家/远程的岗位，招呼语里加一句询问能否远程；**不要写每天几小时**。
 
 定制简历只对用户指定的岗位（默认可投里的 top 3）按 `create-resume` 做关键词与排序微调，存 `resumes/<公司>-<岗位>.md`，不虚构。PDF 用 `convert-md`。`apply.js` 不发送附件，计划里不要写 `resume`。
 
 计划存 `~/.poseidon/outreach/boss/plan-<batch>.json`：
 
 ```json
-{"batch":"<日期>-<关键词>","jobs":[{"link":"https://www.zhipin.com/job_detail/<id>.html","job":"...","company":"...","greeting":"必填"}]}
+{"batch":"<日期>-<关键词>","jobs":[{"link":"https://www.zhipin.com/job_detail/<id>.html","job":"...","company":"...","greeting":"必填","reapply":true}]}
 ```
 
 展示「岗位 × 招呼语」全文，逐条确认后才投。条数 ≤ N。
@@ -207,7 +212,7 @@ python3 scripts/browse/ingest.py prepare --plan <plan路径> [--limit N] [--retr
 # RESULT <plan>.run-<时间>.json jobs=<n> skipped=<n>
 ```
 
-`--retry` 只用于补发失败批次；已沟通岗位由驱动按聊天记录内容去重，不会重发。
+`--retry` 只用于补发失败批次；已沟通岗位由驱动按聊天记录内容去重，不会重发。`reapply: true` 的岗位由 `prepare` 按台账校验重投资格（见红线 4），不满足会跳过；重投计入当日 `dailyLimit` 与今天目标 N。
 
 2. dry-run：把 run 计划的 `jobs` 与 `driver` 参数写入 `<dir>/boss-args.json`，加 `execute:false`、`batch`、`planPath`，execute `scripts/browse/apply.js`。结果只有 `would_send`（链路可达）/ `already_connected`（已有会话）/ `no_button` 等，**不发送**
 3. 真实发送：同一份 args 改 `execute:true`，**带 `timeoutMs: 0`**。每批建议 ≤5 个岗位；驱动每处理完一个岗位就落盘，execute 被截断时先 `record` 已有的 `boss-apply-*.json` 再 verify，不要直接重跑。返回后立即：
@@ -216,7 +221,7 @@ python3 scripts/browse/ingest.py prepare --plan <plan路径> [--limit N] [--retr
 python3 scripts/browse/ingest.py record "<execute 返回的 path>"
 ```
 
-`record` 写 `delivered.json` 与 `<plan>.result-<时间>.json`，execute 模式会打 `VERIFY_REQUIRED`。`sent` / `already_connected` / `skipped` / `no_button` / `error`；`stopped=captcha|daily_limit` 时说明原因并转人工。
+`record` 写 `delivered.json` 与 `<plan>.result-<时间>.json`，execute 模式会打 `VERIFY_REQUIRED`。台账保留首次 `at`，每次发送追加 `attempts` 并更新 `lastAt`（7 天防重与当日计数都以 `lastAt or at` 为准）；重投成功把 `replyStatus` 重置为 `unread`。`sent` / `already_connected` / `skipped` / `no_button` / `error`；`stopped=captcha|daily_limit` 时说明原因并转人工。
 
 首次 execute 若出现 `no_input`：会话可能已建立（平台代发了默认招呼），先跑第六步 verify 确认，再决定是否重跑同一批（内容去重）。验证码出现立即停，`handoff()` 转人工。
 

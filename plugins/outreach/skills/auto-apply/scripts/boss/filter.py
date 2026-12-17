@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 
 from _lib import (BOSS_DIR, CITIES, CONFIG_PATH, DEFAULT_CONFIG, apply_window_config,
-                  config_gaps, deadline_expired, display_bounds, hr_long_inactive,
+                  config_gaps, deadline_expired, delivered_history, display_bounds, hr_long_inactive,
                   main_display_bounds, parse_salary, read_json, remembered_window,
                   resolve_window, rotate_existing, scan_jd_flags, window_presets,
                   write_json)
@@ -195,6 +195,7 @@ def render_table(candidates: list[dict], boundary: list[dict],
             "经验", "学历", "行业", "阶段", "规模", "技能", "标记"]
     lines = ["\t".join(cols)]
     rows = [("候选", j) for j in candidates] + [("边界", j) for j in boundary]
+    hist = {h["key"]: h for h in delivered_history()}
     for i, (status, j) in enumerate(rows, 1):
         if new_ids is None:
             round_cell = "-"
@@ -206,7 +207,9 @@ def render_table(candidates: list[dict], boundary: list[dict],
                  "true" if j.get("hrOnline") else "", cycle,
                  j.get("experience") or "", j.get("degree") or "",
                  j.get("industry") or "", j.get("stage") or "", j.get("scale") or "",
-                 ",".join(j.get("skills") or []), _flag_cells(j)]
+                 ",".join(j.get("skills") or []),
+                 ",".join(filter(None, [_flag_cells(j),
+                                        f"applied_{hist[j['id']]['daysAgo']}d" if j.get("id") in hist else ""]))]
         lines.append("\t".join(cells))
     return "\n".join(lines)
 
@@ -497,7 +500,20 @@ def main() -> int:
                         help="写入弹窗位置：左上/右上/左下/右下、x,y、x,y WxH，或 clear。负坐标必须 --set-window=-1800,80。不启动浏览器，不算确认")
     parser.add_argument("--plan-target", type=int, help="今日目标投递条数，打印建议抓取量")
     parser.add_argument("--already", type=int, default=0, help="本目标下已抓取条数，配合 --plan-target")
+    parser.add_argument("--history", action="store_true",
+                        help="列出 ≥7 天前已投且未回复的台账岗位（最多 10 条），供前置询问后展示")
     args = parser.parse_args()
+
+    if args.history:
+        hist = delivered_history()[:10]
+        print("历史已投（≥7 天且未回复，最多 10 条，按上次投递倒序）")
+        print("\t".join(["#", "上次投递", "天数", "回复状态", "id", "岗位", "公司", "link"]))
+        for i, h in enumerate(hist, 1):
+            print("\t".join([str(i), h["lastAt"][:16], str(h["daysAgo"]), h["replyStatus"],
+                             h["key"], h["job"], h["company"], h["link"]]))
+        if not hist:
+            print("（无）")
+        return 0
 
     config_path = Path(args.config_path) if args.config_path else CONFIG_PATH
     raw_cfg = read_json(config_path, {})

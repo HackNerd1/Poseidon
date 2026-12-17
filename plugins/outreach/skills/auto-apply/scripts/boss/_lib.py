@@ -843,10 +843,17 @@ def mark_delivered(rec: dict) -> None:
     d = load_delivered()
     key = job_key(rec)
     prev = d["delivered"].get(key) or {}
-    stored = {**rec, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    now = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    attempts = list(prev.get("attempts") or [])
+    if prev and not attempts:
+        attempts.append({"at": prev.get("at"), "greeting": prev.get("greeting", ""),
+                         "status": prev.get("status", "sent")})
+    attempts.append({"at": now, "greeting": rec.get("greeting", ""),
+                     "status": rec.get("status", "sent")})
+    stored = {**rec, "at": prev.get("at") or now, "lastAt": now, "attempts": attempts}
     # 重投/补发不要抹掉已写下的回复状态（2026-10-21：台账此前没有 replyStatus 载体）
     if "replyStatus" not in rec:
-        stored["replyStatus"] = prev.get("replyStatus")
+        stored["replyStatus"] = "unread" if rec.get("reapply") else prev.get("replyStatus")
     d["delivered"][key] = stored
     write_json(DELIVERED_PATH, d)
 
@@ -928,17 +935,49 @@ def cooldown_wait_sec(sessions: list[dict], now: float | None = None,
     return max(0.0, need - (now - max(times)))
 
 
+def delivered_last(rec: dict) -> str:
+    return rec.get("lastAt") or rec.get("at") or ""
+
+
+def _delivered_age_days(rec: dict) -> float | None:
+    try:
+        return (time.time() - time.mktime(time.strptime(delivered_last(rec)[:19], "%Y-%m-%dT%H:%M:%S"))) / 86400
+    except (ValueError, TypeError):
+        return None
+
+
 def delivered_recently(key: str, days: int = 7) -> bool:
     rec = load_delivered()["delivered"].get(key)
-    if not rec:
-        return False
-    try:
-        return time.time() - time.mktime(time.strptime(rec["at"][:19], "%Y-%m-%dT%H:%M:%S")) < days * 86400
-    except (KeyError, ValueError):
-        return False
+    age = _delivered_age_days(rec) if rec else None
+    return age is not None and age < days
 
 
 def delivered_today_count() -> int:
     today = time.strftime("%Y-%m-%d")
-    return sum(1 for r in load_delivered()["delivered"].values() if r.get("at", "").startswith(today))
+    return sum(1 for r in load_delivered()["delivered"].values() if delivered_last(r).startswith(today))
+
+
+def reapply_eligible(key: str, days: int = 7) -> bool:
+    """重投资格：上次投递 ≥ days 天且未回复。"""
+    rec = load_delivered()["delivered"].get(key)
+    if not rec or rec.get("replyStatus") == "replied":
+        return False
+    age = _delivered_age_days(rec)
+    return age is not None and age >= days
+
+
+def delivered_history(days: int = 7) -> list[dict]:
+    """可重投的历史已投条目（≥ days 天且非 replied），按上次投递时间倒序。"""
+    out = []
+    for key, rec in load_delivered()["delivered"].items():
+        if rec.get("replyStatus") == "replied":
+            continue
+        age = _delivered_age_days(rec)
+        if age is None or age < days:
+            continue
+        out.append({"key": key, "job": rec.get("job") or "", "company": rec.get("company") or "",
+                    "link": rec.get("link") or "", "lastAt": delivered_last(rec),
+                    "daysAgo": int(age), "replyStatus": rec.get("replyStatus") or "unread"})
+    out.sort(key=lambda r: r["lastAt"], reverse=True)
+    return out
 

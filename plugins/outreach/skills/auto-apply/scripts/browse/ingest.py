@@ -23,6 +23,7 @@ sys.path.insert(0, str(BOSS))
 
 from _lib import (BOSS_DIR, CONFIG_PATH, DEFAULT_CONFIG, delivered_recently,  # noqa: E402
                   delivered_today_count, job_key, mark_delivered, note_verify,
+                  reapply_eligible,
                   read_json, write_json)
 import search as search_mod  # noqa: E402
 import detail as detail_mod  # noqa: E402
@@ -113,6 +114,9 @@ def cmd_prepare(plan_path: str, limit: int, retry: bool) -> int:
             skipped.append({"job": job, "reason": err})
             continue
         key = job_key(job)
+        if job.get("reapply") and not reapply_eligible(key):
+            skipped.append({"job": job, "reason": "重投资格不符（不足 7 天或已回复）"})
+            continue
         if delivered_recently(key) and not retry:
             skipped.append({"job": job, "reason": "7 天内已投递过（台账防重）"})
             continue
@@ -143,15 +147,18 @@ def cmd_record(result_path: str) -> int:
     results = payload.get("results") or []
     plan_path = payload.get("planPath")
     plan = read_json(plan_path, {}) if plan_path else {}
-    full_greeting = {job_key(j): j.get("greeting", "") for j in (plan.get("jobs") or [])}
+    plan_jobs = plan.get("jobs") or []
+    full_greeting = {job_key(j): j.get("greeting", "") for j in plan_jobs}
+    reapply_keys = {job_key(j) for j in plan_jobs if j.get("reapply")}
     for rec in results:
         if rec.get("status") == "sent":
             key = rec.get("id") or job_key(rec)
-            mark_delivered({
-                **rec, "batch": payload.get("batch"),
-                "greeting": full_greeting.get(key) or rec.get("greeting", ""),
-                "source": "browse",
-            })
+            extra = {"batch": payload.get("batch"),
+                     "greeting": full_greeting.get(key) or rec.get("greeting", ""),
+                     "source": "browse"}
+            if key in reapply_keys:
+                extra["reapply"] = True
+            mark_delivered({**rec, **extra})
         elif mode == "VERIFY":
             note_verify(rec.get("id") or "", rec.get("status") or "", rec.get("note") or "")
     if mode == "VERIFY":
