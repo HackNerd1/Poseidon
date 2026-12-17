@@ -103,6 +103,23 @@
         "tts"
       ],
       "category": "Education"
+    },
+    "indie": {
+      "version": "0.1.0",
+      "description": "独立产品工具集 — 从公开论坛的重复抱怨中发现细分痛点，筛选并落地本地小工具/插件",
+      "author": {
+        "name": "Hansel"
+      },
+      "license": "MIT",
+      "keywords": [
+        "indie",
+        "niche",
+        "saas",
+        "micro-saas",
+        "产品发现",
+        "细分市场"
+      ],
+      "category": "Business"
     }
   }
 }
