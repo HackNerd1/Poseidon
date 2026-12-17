@@ -7,7 +7,7 @@ description: 自动投递简历工作流：按用户简历与求职偏好，在�
 
 ## 概述
 
-编排器角色：脚本负责浏览器 I/O 与可规则化的筛选，你负责判断（评分、打招呼语、简历定制、是否再开一轮搜索）。串联 `gen-greeting` 与 `create-resume`，完成「确认参数 → 搜索至目标 → 详情复核 → 物料 → 投递 → 核实台账」。
+编排器角色：脚本负责浏览器 I/O 与可规则化的筛选，你负责判断（评分、打招呼语、简历定制、是否再开一轮搜索）。串联 `greeting` 与 `create-resume`，完成「确认参数 → 搜索至目标 → 详情复核 → 物料 → 投递 → 核实台账」。
 
 **四条红线：**
 1. **默认人工确认**：启动参数、筛选结果、最终投递都必须经用户确认（`autoConfirm=true` 只跳过勾选，仍要展示清单）。不得代用户确认配置，不得代填 `hoursPerDay`
@@ -88,7 +88,7 @@ python3 scripts/remotecn/search.py --latest
 - 关键词先问用户（岗位词/工时偏好），不要自行猜词；`--keyword` 可传多次（OR）
 - 出表后按 `references/matching.md` 评分与边界分级；这是**跨平台评分**的第一处使用，阈值可与 BOSS 分开设
 - 端点/参数怪癖/降级策略见 `references/remotecn.md`；`FETCH_ERROR` 是退出码 3，向用户报告，不要静默重试
-- 该渠道产出的是「岗位+applyUrl+描述」，**没有站内会话**：投递=按 JD 生成招呼语/自荐信草稿（`gen-greeting`），由用户人工发送；台账仍记 `delivered.json`（key 用 `remotecn:<id>`）防 7 天重投
+- 该渠道产出的是「岗位+applyUrl+描述」，**没有站内会话**：投递=按 JD 生成招呼语/自荐信草稿（`greeting`），由用户人工发送；台账仍记 `delivered.json`（key 用 `remotecn:<id>`）防 7 天重投
 
 ## 工作流
 
@@ -184,7 +184,7 @@ python3 scripts/boss/filter.py --table --merge-rounds
 
 ### 第四步：物料
 
-对勾选岗位：招呼语按 `../gen-greeting/references/greeting-principles.md` 与 `../gen-greeting/references/greeting-templates.md` 生成，**不要为写招呼语联网**。JD 用已落盘的 `detail-<id>.json`。单个岗位可调 `gen-greeting`；超过 5 个就直接读那两个文件批量写。未标注居家/远程的岗位，招呼语里加一句询问能否远程；**不要写每天几小时**。
+对勾选岗位：招呼语按 `../greeting/references/greeting-principles.md` 与 `../greeting/references/greeting-templates.md` 生成，**不要为写招呼语联网**。JD 用已落盘的 `detail-<id>.json`。单个岗位可调 `greeting`；超过 5 个就直接读那两个文件批量写。未标注居家/远程的岗位，招呼语里加一句询问能否远程；**不要写每天几小时**。
 
 定制简历只对用户指定的岗位（默认可投里的 top 3）按 `create-resume` 做关键词与排序微调，存 `resumes/<公司>-<岗位>.md`，不虚构。PDF 用 `convert-md`。`apply.js` 不发送附件，计划里不要写 `resume`。
 
@@ -237,7 +237,7 @@ execute 之后**必须**跑核实，批次才算结束。只读：仅「继续�
 python3 scripts/boss/apply.py --set-reply <岗位id> read
 ```
 
-状态：`unread` / `read` / `replied` / `no_reply`。24h 内回复概率最高；已读不回可用 `gen-greeting` 的跟进模板。
+状态：`unread` / `read` / `replied` / `no_reply`。24h 内回复概率最高；已读不回可用 `greeting` 的跟进模板。
 
 ## 回退路径（无 browse MCP）
 

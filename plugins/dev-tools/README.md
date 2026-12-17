@@ -2,7 +2,7 @@
 
 **开发提效插件 —— 从需求计划到代码实施、审查与 PR 提交，覆盖完整开发链路，另含文档同步、README 生成与诊断调试。**
 
-主线技能可以单独调用，也可以链式派发：`plan` 澄清需求并拆分任务，`code-agent` 落地实现，`code-review` 审查变更，`gen-changeset` 生成变更集，`pr` 提交 PR/MR。
+主线技能可以单独调用，也可以链式派发：`plan` 澄清需求并拆分任务，`code-agent` 落地实现，`code-review` 审查变更，`changeset` 生成变更集，`pr` 提交 PR/MR。
 
 ## 目录
 
@@ -18,7 +18,7 @@
 ## 亮点
 
 - **一条链跑完开发流程** — `plan` → `code-agent` → `code-review` → `pr`，每步都能独立使用，也能由 `plan` 分批派发。
-- **产出先过脚本校验** — `gen-changeset` 用 `changeset_lint.py` 校验变更集，`gen-readme` 用 `readme_audit.py` 审计 README，`code-review` 用依赖普查脚本辅助判断。
+- **产出先过脚本校验** — `changeset` 用 `changeset_lint.py` 校验变更集，`readme` 用 `readme_audit.py` 审计 README，`code-review` 用依赖普查脚本辅助判断。
 - **跨平台同源** — 同一份技能源码装到 Claude Code、Codex、Cursor；Claude 与 Codex 另带桌面通知 hooks。
 
 ## 安装
@@ -68,12 +68,12 @@ python3 scripts/install.py --platform cursor --scope repo --plugin dev-tools
 | `worktree` | 为本地并行开发创建、查看、复用或移除独立的 Git 工作树 | Claude Code 和 Cursor 仅显式调用；Codex 可用 `$worktree`，技能指令要求用户明确指定操作后才执行 |
 | `code-review` | 第一性原理代码审查：正确性、冗余设计、文档-代码一致性、架构边界、PR 审查 | “review code”“代码审查”“检查暂存变更” |
 | `pr` | 创建 PR/MR：自动识别 GitHub / GitLab / Gitea，本地起草描述，确认后用 gh / glab / tea 提交 | “create PR”“提交 PR”“open merge request” |
-| `gen-changeset` | 生成 changeset / 变更说明：识别 Changesets、release-please、semantic-release 等发版工具，按公开影响选择 major/minor/patch，写 WHAT/WHY/HOW 摘要与大版本迁移说明，并用脚本校验 | “生成 changeset”“加变更说明”“写 changelog”“该升哪个版本” |
-| `gen-commit-message` | 根据 Git 暂存区和仓库约定生成可直接复制的提交信息 | “生成 commit 信息”“写提交信息” |
+| `changeset` | 生成 changeset / 变更说明：识别 Changesets、release-please、semantic-release 等发版工具，按公开影响选择 major/minor/patch，写 WHAT/WHY/HOW 摘要与大版本迁移说明，并用脚本校验 | “生成 changeset”“加变更说明”“写 changelog”“该升哪个版本” |
+| `commit-message` | 根据 Git 暂存区和仓库约定生成可直接复制的提交信息 | “生成 commit 信息”“写提交信息” |
 | `debugger` | 诊断式 Debug：日志分析、白屏/渲染异常、数据不符预期等运行时问题排查 | 粘贴日志或描述 Bug 现象 |
 | `doc-sync` | 本地 Markdown 与飞书 / Notion 同步：创建、更新、拉取远端文档，维护 doc-map | “同步飞书文档”“同步 Notion” |
 | `extra-knowledge` | 代码仓库知识提取：项目扫描与模块映射 → 并行模块分析 → 输出知识报告到 `.Poseidon/extra-knowledge/` | “从这个仓库提取知识”“分析值得学习的设计” |
-| `gen-readme` | 生成/改写/审查 README：按仓库事实选 library / cli / app / monorepo / internal-service 模板，可选 banner、图标、图表，最后用脚本审计 | “写 README”“完善 README”“README 审查” |
+| `readme` | 生成/改写/审查 README：按仓库事实选 library / cli / app / monorepo / internal-service 模板，可选 banner、图标、图表，最后用脚本审计 | “写 README”“完善 README”“README 审查” |
 
 ### 链式使用
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic README audit for the gen-readme skill.
+"""Deterministic README audit for the readme skill.
 
 Usage:
     python3 scripts/readme_audit.py README.md

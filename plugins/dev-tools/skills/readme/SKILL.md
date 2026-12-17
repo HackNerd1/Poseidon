@@ -1,5 +1,5 @@
 ---
-name: gen-readme
+name: readme
 description: 'Generate, rewrite, or audit one or more READMEs from verified repository facts using selectable style templates, section modules, and optional visual/community elements. Triggers when users ask to "write a README", "generate README", "improve README", "rewrite README", "audit README", "add README banner", "add badges or icons", "add charts to README", "create project documentation", or say "写 README"、"生成 README"、"完善 README"、"README 优化"、"README 审查"、"给 README 加 banner"、"加徽章/图标"、"加图表". Use cases: new project README, open-source launch, internal service entry page, monorepo root and package READMEs, bilingual README, optional banner/tech icons/charts/contributors. Inventories workspace packages, presents a scope/style/module plan, waits for approval before replacing content or writing multiple files, then writes and audits each README with a deterministic script. Reports audit results and evidence gaps.'
 ---
 

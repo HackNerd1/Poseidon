@@ -1,5 +1,5 @@
 ---
-name: gen-commit-message
+name: commit-message
 description: Generate a ready-to-copy Git commit message from staged changes. Use for “生成 commit 信息”, “写提交信息”, “根据暂存区写 commit message”, or “draft a commit message”.
 ---
 

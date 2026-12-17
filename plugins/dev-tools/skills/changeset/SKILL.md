@@ -1,5 +1,5 @@
 ---
-name: gen-changeset
+name: changeset
 description: 'Generate changesets and release notes from actual code changes, following Changesets and Semantic Versioning. Triggers when users ask to "add a changeset", "create a changeset", "write a changelog entry", "generate release notes", "decide the version bump", "check changeset status", or say "生成 changeset"、"写 changeset"、"加变更说明"、"更新日志"、"发版说明"、"该升哪个版本". Detects the repo release tooling (Changesets, release-please, semantic-release, Lerna, git-cliff, Keep a Changelog), maps changed files to workspace packages, chooses major/minor/patch by public API impact, writes WHAT/WHY/HOW summaries with migration notes for breaking changes, and validates with a deterministic script plus `changeset status`. Never runs version/publish, edits package versions, or commits without explicit approval.'
 ---
 

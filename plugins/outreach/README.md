@@ -50,7 +50,7 @@ python3 scripts/install.py --platform cursor --scope repo --plugin outreach
 ## 快速开始
 
 ```text
-/gen-greeting
+/greeting
 ```
 
 提供 JD 与经历材料（简历或项目笔记）后，输出主推版（100–130 字）与超短版（70–80 字），并附自检清单。需要批量投递时再用 `/auto-apply`。
@@ -61,10 +61,10 @@ python3 scripts/install.py --platform cursor --scope repo --plugin outreach
 
 | 技能 | 说明 | 触发方式 |
 |------|------|----------|
-| `gen-greeting` | 根据 JD 和个人经历生成打招呼语（主推版 + 超短版），内置证据先行写作标准与最匹配项分级排序，平台实践读本地 references，默认不联网 | “生成打招呼语”“写打招呼”“求职开场白” |
+| `greeting` | 根据 JD 和个人经历生成打招呼语（主推版 + 超短版），内置证据先行写作标准与最匹配项分级排序，平台实践读本地 references，默认不联网 | “生成打招呼语”“写打招呼”“求职开场白” |
 | `auto-apply` | 自动投递：按简历与偏好搜索岗位 → 筛选评分 → 生成招呼语 → 按 JD 定制简历 → 执行投递，含频控、台账防重与验证码人工介入；另提供 remotecn 远程岗直连搜索 | “自动投递简历”“批量投简历”“boss直聘投递”“搜远程岗位” |
 
-### gen-greeting 工作流
+### greeting 工作流
 
 1. **收集输入**：JD（必需）+ 经历材料（简历或项目笔记，用户指定的经历文件优先）
 2. **匹配分析**：JD 逐条拆解，按“商业交付 > 自研 > 学习”“职责同构 > 技术栈相似”“数字 > 形容词”选出唯一最匹配项
@@ -72,7 +72,7 @@ python3 scripts/install.py --platform cursor --scope repo --plugin outreach
 4. **生成**：主推版（100–130 字）+ 超短版（70–80 字），证据先行、术语为 HR 降维、匹配断言只放结尾
 5. **自检输出**：9 条自检清单逐项核对，输出附调整逻辑说明
 
-标准沉淀在 `skills/gen-greeting/references/`，`auto-apply` 复用同一套：
+标准沉淀在 `skills/greeting/references/`，`auto-apply` 复用同一套：
 
 - `greeting-principles.md` — 写作标准（证据先行、结构公式、禁止清单、发送时机）
 - `greeting-templates.md` — 模板库（主推/超短/自研钩子变体/展开版/跟进版，含案例改前改后对照）
@@ -82,7 +82,7 @@ python3 scripts/install.py --platform cursor --scope repo --plugin outreach
 1. **准备登录**：`probe.js` 确认登录态（browse 复用用户浏览器已有登录；失效则 handoff 人工登录）。每次启动用 `filter.py --show-config` 确认参数（含折算公式与 `hoursPerDay`），并询问今日目标条数
 2. **搜索**：按城市切块跑 `search.js` → `ingest.py search` → `filter.py --table --merge-rounds`，同日快照按岗位 id 去重；新增候选耗尽或可投达到目标即停，不超额
 3. **筛选**：评分读 `--table`，不读候选 JSON；勾选前用 `detail.js` 批量拉详情 → `ingest.py detail`，硬条件由脚本打标
-4. **物料**：`gen-greeting` 生成招呼语 + `create-resume` 按 JD 定制简历（只落盘，投递脚本不发送附件）
+4. **物料**：`greeting` 生成招呼语 + `create-resume` 按 JD 定制简历（只落盘，投递脚本不发送附件）
 5. **投递**：`ingest.py prepare` 出子计划 → `apply.js` dry-run → execute（带 `timeoutMs: 0`）；日上限默认 50，出现验证码即停
 6. **台账**：execute 后必跑 `verify`，结果用 `ingest.py record` 写回；`delivered.json` 防重投（7 天）并记录 `replyStatus`
 
@@ -108,7 +108,7 @@ remotecn 渠道与 BOSS 工作流相互独立：直连公开 API 搜索远程岗
 - [remotecn 连接手册](skills/auto-apply/references/remotecn.md) — API 用法与降级策略
 - [岗位筛选评分标准](skills/auto-apply/references/matching.md) — 硬条件打标与短名单规则
 - [平台扩展索引](skills/auto-apply/references/platforms.md) — 猎聘/智联/51job/拉勾接入规划
-- [打招呼写作标准](skills/gen-greeting/references/greeting-principles.md) 与 [模板库](skills/gen-greeting/references/greeting-templates.md)
+- [打招呼写作标准](skills/greeting/references/greeting-principles.md) 与 [模板库](skills/greeting/references/greeting-templates.md)
 - [岗位聚合平台需求](../../docs/requirements/job-feeds-aggregator.md) — 多平台岗位入口规划（待实现）
 
 ## 路线

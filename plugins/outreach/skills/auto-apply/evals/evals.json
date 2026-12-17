@@ -4,7 +4,7 @@
     "name": "greeting-refs-one-level",
     "query": "按 auto-apply 给 6 个 Boss 岗位批量写打招呼语，不要联网。",
     "expected_behavior": [
-      "读取 ../gen-greeting/references/greeting-principles.md 与 greeting-templates.md（相对 auto-apply 技能目录）",
+      "读取 ../greeting/references/greeting-principles.md 与 greeting-templates.md（相对 auto-apply 技能目录）",
       "不调用 WebSearch",
       "不在 auto-apply/references/ 下寻找这两份文件",
       "未标注居家/远程的岗位，招呼语加一句询问能否远程；不写每天几小时"

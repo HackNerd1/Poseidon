@@ -39,12 +39,12 @@
         "dev-tools",
         "readme",
         "documentation",
-        "gen-readme",
+        "readme",
         "changeset",
         "changelog",
         "semver",
         "release-notes",
-        "gen-changeset"
+        "changeset"
       ],
       "category": "Development"
     },

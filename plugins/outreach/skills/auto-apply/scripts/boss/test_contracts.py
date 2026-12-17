@@ -69,13 +69,13 @@ class SkillContracts(unittest.TestCase):
     def test_greeting_refs_resolve_from_skill_dir(self):
         text = SKILL.read_text(encoding="utf-8")
         for rel in (
-            "../gen-greeting/references/greeting-principles.md",
-            "../gen-greeting/references/greeting-templates.md",
+            "../greeting/references/greeting-principles.md",
+            "../greeting/references/greeting-templates.md",
         ):
             self.assertIn(rel, text)
             self.assertTrue((SKILL.parent / rel).resolve().is_file(), rel)
         self.assertNotIn("references/greeting-principles.md", text.replace(
-            "../gen-greeting/references/greeting-principles.md", ""))
+            "../greeting/references/greeting-principles.md", ""))
 
     def test_skill_does_not_teach_dead_inactive_filter_or_wrong_timeout(self):
         text = SKILL.read_text(encoding="utf-8")
